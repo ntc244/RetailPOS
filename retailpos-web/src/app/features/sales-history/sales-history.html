@@ -1,0 +1,628 @@
+<div class="mx-auto max-w-7xl space-y-6">
+
+  <!-- PAGE HEADER -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+        Lịch sử bán hàng
+      </h1>
+
+      <p class="mt-2 text-slate-500">
+        Danh sách hóa đơn của cửa hàng {{ storeCode() }}
+      </p>
+    </div>
+
+    <button type="button" (click)="loadPage(page())" [disabled]="loading()"
+      class="rounded-xl border border-slate-200 bg-white px-5 py-3 font-medium hover:bg-slate-50 disabled:opacity-50">
+      {{ loading() ? 'Đang tải...' : 'Làm mới dữ liệu' }}
+    </button>
+  </div>
+
+  <!-- FILTERS -->
+  <form (ngSubmit)="searchSales()" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <h2 class="text-lg font-bold">
+      Tìm kiếm hóa đơn
+    </h2>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+      <!-- Sale number -->
+      <div>
+        <label for="saleNumber" class="mb-2 block text-sm font-medium">
+          Mã hóa đơn
+        </label>
+
+        <input id="saleNumber" name="saleNumber" type="text" [(ngModel)]="saleNumber" placeholder="Ví dụ: S-202611..."
+          class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <!-- Register -->
+      <div>
+        <label for="registerCode" class="mb-2 block text-sm font-medium">
+          Mã quầy
+        </label>
+
+        <input id="registerCode" name="registerCode" type="text" [(ngModel)]="registerCode" placeholder="POS-01"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <!-- Shift -->
+      <div>
+        <label for="cashierShiftId" class="mb-2 block text-sm font-medium">
+          ID ca thu ngân
+        </label>
+
+        <input id="cashierShiftId" name="cashierShiftId" type="number" min="1" step="1" [(ngModel)]="cashierShiftId"
+          placeholder="Ví dụ: 3" class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <!-- Start date -->
+      <div>
+        <label for="fromDate" class="mb-2 block text-sm font-medium">
+          Từ ngày
+        </label>
+
+        <input id="fromDate" name="fromDate" type="date" [(ngModel)]="fromDate"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <!-- End date -->
+      <div>
+        <label for="toDate" class="mb-2 block text-sm font-medium">
+          Đến ngày
+        </label>
+
+        <input id="toDate" name="toDate" type="date" [(ngModel)]="toDate"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <!-- Page size -->
+      <div>
+        <label for="pageSize" class="mb-2 block text-sm font-medium">
+          Số hóa đơn mỗi trang
+        </label>
+
+        <select id="pageSize" name="pageSize" [ngModel]="selectedPageSize" (ngModelChange)="selectedPageSize = +$event"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+          <option [ngValue]="10">10 hóa đơn</option>
+          <option [ngValue]="20">20 hóa đơn</option>
+          <option [ngValue]="50">50 hóa đơn</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-3">
+
+      <button type="submit" [disabled]="loading()"
+        class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        Tìm kiếm
+      </button>
+
+      <button type="button" (click)="clearFilters()" [disabled]="loading()"
+        class="rounded-xl border border-slate-300 px-6 py-3 font-semibold hover:bg-slate-50 disabled:opacity-50">
+        Xóa bộ lọc
+      </button>
+
+    </div>
+
+  </form>
+
+  <!-- ERROR -->
+  @if (errorMessage()) {
+  <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+    {{ errorMessage() }}
+  </div>
+  }
+
+  <!-- RESULTS -->
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold">
+          Danh sách hóa đơn
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+          Tổng số kết quả: {{ totalCount() }}
+        </p>
+      </div>
+    </div>
+
+    @if (loading()) {
+
+    <div class="py-12 text-center text-slate-500">
+      Đang tải danh sách hóa đơn...
+    </div>
+
+    } @else if (sales().length === 0) {
+
+    <div class="rounded-xl bg-slate-50 py-12 text-center text-slate-500">
+      Không tìm thấy hóa đơn phù hợp.
+    </div>
+
+    } @else {
+
+    <div class="overflow-x-auto">
+
+      <table class="w-full min-w-[800px] text-left text-sm">
+
+        <thead class="bg-slate-50 text-slate-600">
+          <tr>
+            <th class="px-4 py-4">Mã hóa đơn</th>
+            <th class="px-4 py-4">Ngày bán</th>
+            <th class="px-4 py-4">Quầy</th>
+            <th class="px-4 py-4">Ca</th>
+            <th class="px-4 py-4 text-right">Tổng tiền</th>
+            <th class="px-4 py-4">Trạng thái</th>
+
+            <th class="px-4 py-4 text-right">
+              Thao tác
+            </th>
+
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (sale of sales(); track sale.saleId) {
+
+          <tr class="border-t border-slate-100 hover:bg-slate-50">
+
+            <td class="px-4 py-4">
+              <p class="font-semibold text-blue-700">
+                {{ sale.saleNumber }}
+              </p>
+              <p class="mt-1 text-xs text-slate-400">
+                ID: {{ sale.saleId }}
+              </p>
+            </td>
+
+            <td class="px-4 py-4 text-slate-600">
+              {{ formatSoldAt(sale.soldAt) }}
+            </td>
+
+            <td class="px-4 py-4">
+              {{ sale.registerCode }}
+            </td>
+
+            <td class="px-4 py-4">
+              #{{ sale.cashierShiftId }}
+            </td>
+
+            <td class="px-4 py-4 text-right font-bold">
+              {{ sale.grandTotal | number:'1.0-2' }}
+              {{ sale.currencyCode }}
+            </td>
+
+            <td class="px-4 py-4">
+              <span class="rounded-full px-3 py-1 text-xs font-semibold"
+                [class.bg-green-50]="sale.saleStatus === 'COMPLETED'"
+                [class.text-green-700]="sale.saleStatus === 'COMPLETED'"
+                [class.bg-amber-50]="sale.saleStatus !== 'COMPLETED'"
+                [class.text-amber-700]="sale.saleStatus !== 'COMPLETED'">
+                {{ sale.saleStatus }}
+              </span>
+            </td>
+
+            <td class="px-4 py-4 text-right">
+
+              <button type="button" (click)="openSaleDetail(sale.saleId)"
+                class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                Xem chi tiết
+              </button>
+
+            </td>
+
+          </tr>
+
+          }
+
+        </tbody>
+      </table>
+
+    </div>
+
+    }
+
+    <!-- PAGINATION -->
+    @if (!loading() && totalCount() > 0) {
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
+
+      <p class="text-sm text-slate-500">
+        Trang {{ page() }} / {{ totalPages() }}
+        · Tổng {{ totalCount() }} hóa đơn
+      </p>
+
+      <div class="flex items-center gap-3">
+
+        <button type="button" (click)="previousPage()" [disabled]="page() <= 1 || loading()"
+          class="rounded-xl border border-slate-300 px-4 py-2 font-medium hover:bg-slate-50 disabled:opacity-40">
+          Trang trước
+        </button>
+
+        <button type="button" (click)="nextPage()" [disabled]="page() >= totalPages() || loading()"
+          class="rounded-xl bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-40">
+          Trang sau
+        </button>
+
+      </div>
+
+    </div>
+
+    }
+
+  </section>
+
+  <!-- SALE DETAIL DIALOG -->
+  @if (detailOpen()) {
+
+  <div class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4">
+
+    <section role="dialog" aria-modal="true" aria-labelledby="sale-detail-title"
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-4">
+
+        <h2 id="sale-detail-title" class="text-xl font-bold text-slate-900">
+          Chi tiết hóa đơn
+        </h2>
+
+        <button type="button" (click)="closeSaleDetail()" aria-label="Đóng chi tiết hóa đơn"
+          class="rounded-lg px-3 py-2 hover:bg-slate-100">
+          ✕
+        </button>
+
+      </div>
+
+      @if (detailLoading()) {
+
+      <p class="mt-8 text-center text-slate-500">
+        Đang tải chi tiết hóa đơn...
+      </p>
+
+      } @else if (detailError()) {
+
+      <div role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-red-700">
+        {{ detailError() }}
+      </div>
+
+      } @else if (selectedSale(); as sale) {
+
+      <!-- Sale information -->
+      <div class="mt-6 rounded-xl bg-slate-50 p-5">
+
+        <p class="text-xs text-slate-500">
+          Mã hóa đơn
+        </p>
+
+        <p class="mt-1 break-all font-bold text-blue-700">
+          {{ sale.saleNumber }}
+        </p>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+
+        <div>
+          <p class="text-slate-500">Ngày bán</p>
+            <p class="mt-1 font-semibold">
+              {{ formatSoldAt(sale.soldAt) }}
+            </p>
+          </div>
+
+          <div>
+            <p class="text-slate-500">Trạng thái</p>
+            <p class="mt-1 font-semibold">
+              {{ sale.saleStatus }}
+            </p>
+          </div>
+
+          <div>
+            <p class="text-slate-500">Quầy</p>
+            <p class="mt-1 font-semibold">
+              {{ sale.registerCode }}
+            </p>
+          </div>
+
+          <div>
+            <p class="text-slate-500">Ca thu ngân</p>
+            <p class="mt-1 font-semibold">
+              #{{ sale.cashierShiftId }}
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Items -->
+      <h3 class="mt-6 text-lg font-bold">
+        Sản phẩm đã bán
+      </h3>
+
+      <div class="mt-4 space-y-3">
+
+      @for (item of sale.items; track item.productId + '-' + $index) {
+
+        <div class="rounded-xl border border-slate-200 p-4">
+
+          <p class="font-semibold">
+            {{ item.productName }}
+          </p>
+
+          <p class="mt-1 text-xs text-slate-500">
+            {{ item.sku }} · {{ item.unitName }}
+          </p>
+
+          <div class="mt-3 flex justify-between gap-3 text-sm">
+
+            <span class="text-slate-600">
+              {{ item.quantity }}
+              ×
+              {{ item.unitPrice | number:'1.0-2' }}
+            </span>
+
+            <strong>
+              {{ item.lineTotal | number:'1.0-2' }}
+              {{ sale.currencyCode }}
+            </strong>
+
+          </div>
+
+        </div>
+
+        }
+
+      </div>
+
+      <!-- Total -->
+      <div class="mt-6 space-y-3 border-t border-slate-200 pt-5">
+
+        <div class="flex justify-between">
+          <span class="text-slate-500">Tạm tính</span>
+          <strong>
+            {{ sale.subtotal | number:'1.0-2' }}
+            {{ sale.currencyCode }}
+          </strong>
+        </div>
+
+        <div class="flex justify-between">
+          <span class="text-slate-500">Giảm giá</span>
+          <strong>
+            {{ sale.discountTotal | number:'1.0-2' }}
+            {{ sale.currencyCode }}
+          </strong>
+        </div>
+
+        <div class="flex justify-between">
+          <span class="text-slate-500">Thuế</span>
+          <strong>
+            {{ sale.taxTotal | number:'1.0-2' }}
+            {{ sale.currencyCode }}
+          </strong>
+        </div>
+
+        <div class="flex justify-between border-t pt-4 text-lg">
+          <strong>Tổng thanh toán</strong>
+
+          <strong class="text-blue-700">
+            {{ sale.grandTotal | number:'1.0-2' }}
+            {{ sale.currencyCode }}
+          </strong>
+        </div>
+
+      </div>
+
+      <!-- Payments -->
+      <h3 class="mt-6 text-lg font-bold">
+        Thông tin thanh toán
+      </h3>
+
+      <div class="mt-4 space-y-3">
+
+        @for (payment of sale.payments; track payment.paymentId) {
+
+        <div class="rounded-xl bg-slate-50 p-4 text-sm">
+
+          <div class="flex justify-between gap-3">
+            <span>Phương thức</span>
+            <strong>{{ payment.paymentMethod }}</strong>
+          </div>
+
+          <div class="mt-2 flex justify-between gap-3">
+            <span>Trạng thái</span>
+            <strong>{{ payment.paymentStatus }}</strong>
+          </div>
+
+          <div class="mt-2 flex justify-between gap-3">
+            <span>Số tiền thanh toán</span>
+            <strong>
+              {{ payment.amount | number:'1.0-2' }}
+              {{ sale.currencyCode }}
+            </strong>
+          </div>
+
+          @if (payment.cashTendered !== null) {
+          <div class="mt-2 flex justify-between gap-3">
+            <span>Khách đưa</span>
+            <strong>
+              {{ payment.cashTendered | number:'1.0-2' }}
+              {{ sale.currencyCode }}
+            </strong>
+          </div>
+          }
+
+          @if (payment.changeGiven !== null) {
+          <div class="mt-2 flex justify-between gap-3">
+            <span>Tiền thối</span>
+            <strong>
+              {{ payment.changeGiven | number:'1.0-2' }}
+              {{ sale.currencyCode }}
+            </strong>
+          </div>
+          }
+
+        </div>
+
+        }
+
+      </div>
+
+      <!-- Actions -->
+      <div class="mt-6 grid grid-cols-2 gap-3">
+
+        <button type="button" (click)="closeSaleDetail()"
+          class="rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50">
+          Đóng
+        </button>
+
+        <button type="button" (click)="printSaleReceipt()" [disabled]="!printableCashPayment()"
+          class="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+          In lại hóa đơn
+        </button>
+
+      </div>
+
+      @if (!printableCashPayment()) {
+      <p class="mt-3 text-center text-xs text-amber-700">
+        Mẫu in hiện hỗ trợ hóa đơn đã hoàn tất
+        với một thanh toán tiền mặt được xác nhận.
+      </p>
+      }
+
+      }
+
+    </section>
+
+  </div>
+
+  }
+  <!-- END SALE DETAIL DIALOG -->
+
+  <!-- PRINTABLE HISTORY RECEIPT -->
+  @if (selectedSale(); as sale) {
+  @if (printableCashPayment(); as payment) {
+
+  <article id="pos-print-receipt">
+
+    <div class="receipt-center">
+      <h2 class="receipt-title">RETAIL POS</h2>
+
+      <p>Cửa hàng: {{ sale.storeCode }}</p>
+      <p>Quầy: {{ sale.registerCode }}</p>
+
+      <p class="receipt-heading">
+        PHIẾU THANH TOÁN
+      </p>
+
+      <p>IN LẠI</p>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <p>Mã hóa đơn: {{ sale.saleNumber }}</p>
+    <p>Sale ID: {{ sale.saleId }}</p>
+
+    <p>
+      Ngày:
+      {{ formatSoldAt(sale.soldAt) }}
+    </p>
+
+    <p>Ca thu ngân: #{{ sale.cashierShiftId }}</p>
+
+    <div class="receipt-divider"></div>
+
+    @for (item of sale.items; track $index) {
+
+    <div class="receipt-item">
+
+      <p class="receipt-item-name">
+        {{ item.productName }}
+      </p>
+
+      <div class="receipt-row">
+
+        <span>
+          {{ item.quantity }}
+          ×
+          {{ item.unitPrice | number:'1.0-2' }}
+        </span>
+
+        <span>
+          {{ item.lineTotal | number:'1.0-2' }}
+        </span>
+
+      </div>
+
+    </div>
+
+    }
+
+    <div class="receipt-divider"></div>
+
+    <div class="receipt-row">
+      <span>Tạm tính</span>
+      <span>{{ sale.subtotal | number:'1.0-2' }}</span>
+    </div>
+
+    @if (sale.discountTotal > 0) {
+    <div class="receipt-row">
+      <span>Giảm giá</span>
+      <span>-{{ sale.discountTotal | number:'1.0-2' }}</span>
+    </div>
+    }
+
+    @if (sale.taxTotal > 0) {
+    <div class="receipt-row">
+      <span>Thuế</span>
+      <span>{{ sale.taxTotal | number:'1.0-2' }}</span>
+    </div>
+    }
+
+    <div class="receipt-divider"></div>
+
+    <div class="receipt-row receipt-total">
+      <span>TỔNG TIỀN</span>
+      <span>
+        {{ sale.grandTotal | number:'1.0-2' }}
+        {{ sale.currencyCode }}
+      </span>
+    </div>
+
+    <div class="receipt-row">
+      <span>Khách đưa</span>
+      <span>
+        {{ payment.cashTendered | number:'1.0-2' }}
+      </span>
+    </div>
+
+    <div class="receipt-row">
+      <span>Tiền thối</span>
+      <span>
+        {{ payment.changeGiven | number:'1.0-2' }}
+      </span>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <p>Thanh toán: {{ payment.paymentMethod }}</p>
+    <p>Trạng thái: {{ payment.paymentStatus }}</p>
+
+    <div class="receipt-divider"></div>
+
+    <div class="receipt-center receipt-footer">
+      <p>Cảm ơn quý khách!</p>
+      <p>Hẹn gặp lại!</p>
+      <p>Phiếu bán hàng - không phải hóa đơn thuế</p>
+    </div>
+
+  </article>
+
+  }
+  }
+  <!-- END PRINTABLE HISTORY RECEIPT -->
+  
+</div>

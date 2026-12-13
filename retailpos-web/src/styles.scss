@@ -1,0 +1,191 @@
+/* You can add global styles to this file, and also import other style files */
+
+@use 'tailwindcss';
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  font-synthesis: none;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #172033;
+}
+
+// =====================================
+// RETAIL POS - PRINT RECEIPT
+// =====================================
+
+// Bình thường không hiển thị phiếu in
+#pos-print-receipt {
+  display: none;
+}
+
+@media print {
+
+  @page {
+    margin: 4mm;
+  }
+
+
+  /* 1. An toan bo giao dien khi in hoa don */
+  body:has(#pos-print-receipt) * {
+    visibility: hidden !important;
+  }
+
+  /* 2. Hien thi lai phieu in voi do uu tien cao hon */
+  body:has(#pos-print-receipt) #pos-print-receipt,
+  body:has(#pos-print-receipt) #pos-print-receipt * {
+    visibility: visible !important;
+  }
+
+
+  #pos-print-receipt {
+    display: block !important;
+
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+
+    width: 72mm !important;
+    max-width: 72mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+
+    box-sizing: border-box !important;
+
+    background: white !important;
+    color: black !important;
+
+    font-family: Arial, sans-serif !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+  }
+
+  #pos-print-receipt p {
+    margin: 3px 0 !important;
+  }
+
+  #pos-print-receipt .receipt-center {
+    text-align: center !important;
+  }
+
+  #pos-print-receipt .receipt-title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    margin: 0 0 4px !important;
+  }
+
+  #pos-print-receipt .receipt-heading {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    margin-top: 8px !important;
+  }
+
+  #pos-print-receipt .receipt-divider {
+    border-top: 1px dashed #555 !important;
+    margin: 9px 0 !important;
+  }
+
+  #pos-print-receipt .receipt-item {
+    margin: 8px 0 !important;
+    break-inside: avoid;
+  }
+
+  #pos-print-receipt .receipt-item-name {
+    font-weight: 600 !important;
+    overflow-wrap: anywhere;
+  }
+
+  #pos-print-receipt .receipt-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+
+  #pos-print-receipt .receipt-row span:last-child {
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+
+  #pos-print-receipt .receipt-total {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    margin-bottom: 5px !important;
+  }
+
+  #pos-print-receipt .receipt-footer {
+    font-size: 10px !important;
+    margin-top: 12px !important;
+  }
+}
+
+
+/* ====================================
+   FIX: REMOVE EXTRA BLANK PRINT PAGES
+   ==================================== */
+
+@media print {
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  // Loai bo cac phan giao dien khong chua phieu in
+  body:has(#pos-print-receipt)
+  *:has(#pos-print-receipt)
+  > :not(:has(#pos-print-receipt)):not(#pos-print-receipt) {
+    display: none !important;
+  }
+
+  // Bo kich thuoc va khoang trong cua cac layout cha
+  body:has(#pos-print-receipt)
+  *:has(#pos-print-receipt) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  // Phieu in chiem dung vung can thiet
+  body:has(#pos-print-receipt)
+  #pos-print-receipt {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+@media print {
+  @page {
+    size: 80mm 160mm;
+    margin: 4mm;
+  }
+
+  body:has(#pos-print-receipt) #pos-print-receipt {
+    width: 72mm !important;
+    max-width: 72mm !important;
+  }
+}

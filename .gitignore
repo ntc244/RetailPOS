@@ -1,0 +1,68 @@
+﻿# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.trx
+coverage/
+*.nupkg
+*.snupkg
+
+# Angular and Node.js
+node_modules/
+dist/
+.angular/
+.angular-cache/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+
+# IDE and editor
+.idea/
+.vscode/
+*.swp
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/appsettings*.json
+!**/appsettings.example.json
+*.pfx
+*.pem
+*.key
+*.p12
+secrets.json
+
+# SQL Server local data and backups
+*.mdf
+*.ldf
+*.ndf
+*.bak
+*.bacpac
+*.dacpac
+
+# Logs and temporary files
+*.log
+logs/
+*.tmp
+*.temp
+*.cache
+
+# Operating system
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temporary database review scripts
+/InitialCreate_Review.sql
+/RetailPOS.Api/RetailPOS_ModelReview*.sql

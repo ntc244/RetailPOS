@@ -1,0 +1,480 @@
+<div class="mx-auto max-w-5xl space-y-6">
+
+  <!-- Page heading -->
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+      Quản lý ca thu ngân
+    </h1>
+
+    <p class="mt-2 text-slate-500">
+      Cửa hàng {{ storeCode() }}
+    </p>
+  </div>
+
+  <!-- Messages -->
+  @if (errorMessage()) {
+  <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+    {{ errorMessage() }}
+  </div>
+  }
+
+  @if (successMessage()) {
+  <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-green-700">
+    {{ successMessage() }}
+  </div>
+  }
+
+  <!-- Register selection -->
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-xl font-bold">
+        Chọn quầy thu ngân
+      </h2>
+
+      <button type="button" (click)="loadRegisters()" [disabled]="busy()"
+        class="rounded-xl border border-slate-200 px-4 py-2 hover:bg-slate-50 disabled:opacity-50">
+        Làm mới danh sách
+      </button>
+    </div>
+
+    <div class="mt-5">
+
+      <label for="shift-register" class="mb-2 block text-sm font-medium">
+        Quầy thu ngân
+      </label>
+
+      <select id="shift-register" name="registerCode" [ngModel]="selectedRegisterCode()"
+        (ngModelChange)="selectRegister($event)" [disabled]="busy() || registers().length === 0"
+        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+        @for (register of registers(); track register.registerId) {
+        <option [value]="register.registerCode">
+          {{ register.registerName }}
+          ({{ register.registerCode }})
+        </option>
+        }
+      </select>
+
+    </div>
+
+    @if (!registersLoading() && registers().length === 0) {
+    <p class="mt-4 text-sm text-slate-500">
+      Không có quầy thu ngân hoạt động.
+    </p>
+    }
+
+  </section>
+
+  <!-- Shift status -->
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <h2 class="text-xl font-bold">
+      Trạng thái ca hiện tại
+    </h2>
+
+    @if (shiftLoading()) {
+
+    <p class="mt-5 text-slate-500">
+      Đang kiểm tra ca thu ngân...
+    </p>
+
+    } @else if (currentShift(); as shift) {
+
+    <div class="mt-5 space-y-5">
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700">
+          ● Ca đang mở
+        </span>
+
+        <span class="text-slate-500">
+          {{ selectedRegisterCode() }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        <div class="rounded-xl bg-slate-50 p-5">
+          <p class="text-sm text-slate-500">ID ca</p>
+          <p class="mt-2 text-2xl font-bold">
+            #{{ shift.cashierShiftId }}
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 p-5">
+          <p class="text-sm text-slate-500">Trạng thái</p>
+          <p class="mt-2 text-xl font-bold text-green-700">
+            {{ shift.shiftStatus }}
+          </p>
+        </div>
+
+      </div>
+
+      <div class="rounded-xl border border-slate-200 p-4">
+        <p class="text-sm text-slate-500">
+          Mã ca thu ngân
+        </p>
+        <p class="mt-2 break-all font-medium">
+          {{ shift.shiftNumber }}
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        Chức năng đóng ca sẽ được kích hoạt sau khi
+        hoàn thiện đối soát doanh thu và tiền mặt.
+      </div>
+
+    </div>
+
+    } @else if (shiftLoaded() && selectedRegister()) {
+
+    <div class="mt-5 rounded-xl bg-amber-50 p-4 text-amber-800">
+      Quầy này hiện không có ca thu ngân đang mở.
+    </div>
+
+    <!-- Open shift -->
+    <div class="mt-6 space-y-4">
+
+      <div>
+        <label for="openingCashAmount" class="mb-2 block text-sm font-semibold">
+          Tiền mặt đầu ca ({{ currencyCode() }})
+        </label>
+
+        <input id="openingCashAmount" name="openingCashAmount" type="number" min="0" step="0.01"
+          [(ngModel)]="openingCashAmount" [disabled]="busy()"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+      </div>
+
+      <p class="text-sm text-slate-500">
+        Nhập số tiền mặt thực tế có trong ngăn kéo
+        trước khi bắt đầu bán hàng.
+      </p>
+
+      <button type="button" (click)="openShift()" [disabled]="!canOpenShift()"
+        class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300">
+        {{ actionBusy() ? 'Đang mở ca...' : 'Mở ca thu ngân' }}
+      </button>
+
+    </div>
+
+    } @else {
+
+    <p class="mt-5 text-slate-500">
+      Chọn quầy để xem trạng thái ca thu ngân.
+    </p>
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- SHIFT CASH RECONCILIATION -->
+@if (currentShift(); as shift) {
+
+<section class="mx-auto mt-6 max-w-5xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">
+        Đối soát tiền mặt
+      </h2>
+
+      <p class="mt-2 text-sm text-slate-500">
+        Quầy {{ shift.registerCode }} · Ca #{{ shift.cashierShiftId }}
+      </p>
+    </div>
+
+    <button type="button" (click)="loadReconciliation(shift)" [disabled]="reconciliationLoading() || busy()"
+      class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">
+      {{ reconciliationLoading() ? 'Đang tải...' : 'Làm mới đối soát' }}
+    </button>
+
+  </div>
+
+  @if (reconciliationLoading()) {
+  <p class="mt-6 text-sm text-slate-500">
+    Đang tải dữ liệu đối soát...
+  </p>
+  }
+
+  @if (reconciliationError()) {
+  <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    {{ reconciliationError() }}
+  </div>
+  }
+
+  @if (reconciliation(); as data) {
+
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+    <!-- Opening cash -->
+    <div class="rounded-xl bg-slate-50 p-5">
+      <p class="text-sm text-slate-500">
+        Tiền mặt đầu ca
+      </p>
+
+      <p class="mt-2 text-2xl font-bold">
+        {{ data.openingCashAmount | number:'1.0-2' }}
+        <span class="text-sm">{{ data.currencyCode }}</span>
+      </p>
+    </div>
+
+    <!-- Cash sales count -->
+    <div class="rounded-xl bg-slate-50 p-5">
+      <p class="text-sm text-slate-500">
+        Hóa đơn tiền mặt
+      </p>
+
+      <p class="mt-2 text-2xl font-bold">
+        {{ data.cashSaleCount }}
+      </p>
+    </div>
+
+    <!-- Cash revenue -->
+    <div class="rounded-xl bg-slate-50 p-5">
+      <p class="text-sm text-slate-500">
+        Tiền bán hàng trong ca
+      </p>
+
+      <p class="mt-2 text-2xl font-bold text-blue-700">
+        {{ data.cashSalesAmount | number:'1.0-2' }}
+        <span class="text-sm">{{ data.currencyCode }}</span>
+      </p>
+    </div>
+
+    <!-- Expected cash -->
+    <div class="rounded-xl bg-green-50 p-5">
+      <p class="text-sm text-green-700">
+        Tiền mặt dự kiến cuối ca
+      </p>
+
+      <p class="mt-2 text-2xl font-bold text-green-700">
+        {{ data.expectedCashAmount | number:'1.0-2' }}
+        <span class="text-sm">{{ data.currencyCode }}</span>
+      </p>
+    </div>
+
+  </div>
+
+  <p class="mt-5 text-sm text-slate-500">
+    Tiền dự kiến = Tiền đầu ca + Tiền bán hàng thuần.
+  </p>
+
+  <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+    Đây là số tiền dự kiến theo dữ liệu Backend.
+    Thu ngân cần kiểm đếm tiền thực tế trước khi đóng ca.
+  </div>
+
+  <!-- CASH COUNTING -->
+  <div class="mt-6 border-t border-slate-200 pt-6">
+
+    <h3 class="text-lg font-bold text-slate-900">
+      Kiểm đếm tiền mặt cuối ca
+    </h3>
+
+    <p class="mt-2 text-sm text-slate-500">
+      Nhập số tiền mặt thực tế đang có trong ngăn kéo.
+    </p>
+
+    <div class="mt-5 max-w-md">
+
+      <label for="countedCashAmount" class="mb-2 block text-sm font-semibold">
+        Tiền mặt thực tế ({{ data.currencyCode }})
+      </label>
+
+      <input id="countedCashAmount" name="countedCashAmount" type="number" min="0" step="1"
+        [ngModel]="countedCashAmount()" (ngModelChange)="countedCashAmount.set($event)"
+        placeholder="Nhập tiền mặt thực tế"
+        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-lg font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+
+    </div>
+
+    @if (countedCashAmount() !== null && cashDifference() === null) {
+    <p role="alert" class="mt-3 text-sm text-red-600">
+      Số tiền phải là số nguyên không âm.
+    </p>
+    }
+
+    @if (cashDifference() !== null) {
+
+    <div class="mt-5 rounded-xl bg-slate-50 p-5">
+
+      <p class="text-sm text-slate-500">
+        Chênh lệch tiền mặt
+      </p>
+
+      <p class="mt-2 text-2xl font-bold" [class.text-green-700]="cashDifference() === 0"
+        [class.text-red-700]="cashDifference() !== 0">
+        {{ cashDifference()! > 0 ? '+' : '' }}
+        {{ cashDifference() | number:'1.0-2' }}
+        {{ data.currencyCode }}
+      </p>
+
+      @if (cashDifference() === 0) {
+      <p class="mt-2 text-sm text-green-700">
+        Tiền thực tế khớp với tiền dự kiến.
+      </p>
+      } @else if (cashDifference()! < 0) { <p class="mt-2 text-sm text-red-600">
+        Số tiền thực tế đang thiếu.
+        </p>
+        } @else {
+        <p class="mt-2 text-sm text-amber-700">
+          Số tiền thực tế đang dư.
+        </p>
+        }
+
+    </div>
+
+    }
+
+    <p class="mt-5 text-xs text-slate-500">
+      Kết quả kiểm đếm hiện chỉ được tính trên giao diện.
+      Chưa lưu vào Backend và chưa đóng ca.
+    </p>
+
+  </div>
+  <!-- END CASH COUNTING -->
+
+  <!-- CLOSE SHIFT -->
+  <div class="mt-6 border-t border-slate-200 pt-6">
+
+    <h3 class="text-lg font-bold">
+      Xác nhận kết thúc ca
+    </h3>
+
+    <p class="mt-2 text-sm text-slate-500">
+      Kiểm tra tiền mặt thực tế trước khi đóng ca.
+      Sau khi đóng, ca này không thể tiếp tục bán hàng.
+    </p>
+
+    @if (closeError()) {
+    <div role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      {{ closeError() }}
+    </div>
+    }
+
+    <button type="button" (click)="reviewCloseShift()" [disabled]="
+      cashDifference() === null ||
+      busy() ||
+      reconciliationLoading() ||
+      closeReviewBusy() ||
+      closingBusy() ||
+      closeOutcomeUnknown() ||
+      closeConfirmOpen()
+    "
+      class="mt-5 rounded-xl bg-amber-600 px-5 py-3 font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+      {{ closeReviewBusy()
+      ? 'Đang kiểm tra số liệu...'
+      : closingBusy()
+      ? 'Đang đóng ca...'
+      : 'Kiểm tra trước khi đóng ca' }}
+    </button>
+
+    @if (closeConfirmOpen()) {
+    <div class="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5">
+
+      <h4 class="font-bold text-amber-900">
+        Bạn xác nhận đóng ca #{{ data.cashierShiftId }}?
+      </h4>
+
+      <div class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <span>Tiền dự kiến</span>
+          <strong>
+            {{ data.expectedCashAmount | number:'1.0-2' }}
+            {{ data.currencyCode }}
+          </strong>
+        </div>
+
+        <div class="flex justify-between">
+          <span>Tiền thực đếm</span>
+          <strong>
+            {{ countedCashAmount() | number:'1.0-2' }}
+            {{ data.currencyCode }}
+          </strong>
+        </div>
+
+        <div class="flex justify-between">
+          <span>Chênh lệch</span>
+          <strong>
+            {{ cashDifference() | number:'1.0-2' }}
+            {{ data.currencyCode }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap gap-3">
+
+        <button type="button" (click)="closeConfirmOpen.set(false)"
+          class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold">
+          Quay lại
+        </button>
+
+        <button type="button" (click)="confirmCloseShift()" [disabled]="closingBusy()"
+          class="rounded-xl bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50">
+          Xác nhận đóng ca thật
+        </button>
+
+      </div>
+
+    </div>
+    }
+
+  </div>
+  <!-- END CLOSE SHIFT -->
+
+  }
+
+</section>
+
+}
+<!-- END SHIFT CASH RECONCILIATION -->
+
+<!-- CLOSED SHIFT RESULT -->
+@if (closedShift(); as result) {
+<section class="mx-auto mt-6 max-w-5xl rounded-2xl border border-green-200 bg-white p-6 shadow-sm">
+
+  <h2 class="text-xl font-bold text-green-700">
+    Đóng ca thành công
+  </h2>
+
+  <p class="mt-2 text-sm text-slate-500">
+    Ca #{{ result.cashierShiftId }}
+    · {{ result.registerCode }}
+    · {{ result.shiftStatus }}
+  </p>
+
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+    <div class="rounded-xl bg-slate-50 p-4">
+      <p class="text-sm text-slate-500">Tiền dự kiến</p>
+      <p class="mt-2 font-bold">
+        {{ result.expectedCashAmount | number:'1.0-2' }}
+        {{ result.currencyCode }}
+      </p>
+    </div>
+
+    <div class="rounded-xl bg-slate-50 p-4">
+      <p class="text-sm text-slate-500">Tiền thực đếm</p>
+      <p class="mt-2 font-bold">
+        {{ result.countedCashAmount | number:'1.0-2' }}
+        {{ result.currencyCode }}
+      </p>
+    </div>
+
+    <div class="rounded-xl bg-slate-50 p-4">
+      <p class="text-sm text-slate-500">Chênh lệch</p>
+      <p class="mt-2 font-bold">
+        {{ result.differenceAmount | number:'1.0-2' }}
+        {{ result.currencyCode }}
+      </p>
+    </div>
+
+  </div>
+
+</section>
+}
+<!-- END CLOSED SHIFT RESULT -->

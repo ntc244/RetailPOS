@@ -1,0 +1,1299 @@
+<div class="mx-auto max-w-7xl space-y-6">
+
+  <!-- HEADER -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+        Sản phẩm và tồn kho
+      </h1>
+
+      <p class="mt-2 text-slate-500">
+        Cửa hàng {{ storeCode() }}
+      </p>
+    </div>
+
+    <button type="button" (click)="loadProducts()" [disabled]="loading()"
+      class="rounded-xl border border-slate-200 bg-white px-5 py-3 font-medium hover:bg-slate-50 disabled:opacity-50">
+      {{ loading() ? 'Đang tải...' : 'Làm mới dữ liệu' }}
+    </button>
+
+  </div>
+
+  <!-- CREATE PRODUCT ACTION -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+
+    <p class="text-sm text-slate-500">
+      Tạo sản phẩm mới cho cửa hàng {{ storeCode() }}.
+    </p>
+
+    <button type="button" (click)="openCreateForm()" [disabled]="createBusy() || createOutcomeUnknown()"
+      class="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+      + Thêm sản phẩm
+    </button>
+
+  </div>
+
+  @if (createSuccess()) {
+  <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+    {{ createSuccess() }}
+  </div>
+  }
+
+  @if (createFormOpen()) {
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-900">
+        Thêm sản phẩm mới
+      </h2>
+
+      <button type="button" (click)="closeCreateForm()" [disabled]="createBusy() || createOutcomeUnknown()"
+        class="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
+        Đóng
+      </button>
+    </div>
+
+    <p class="mt-2 text-sm text-slate-500">
+      SKU và mã vạch phải duy nhất trong hệ thống.
+      Giá bán sẽ được lưu cho cửa hàng đang chọn.
+    </p>
+
+    <form (ngSubmit)="submitCreateProduct()" class="mt-6 space-y-5">
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+        <!-- SKU -->
+        <div>
+          <label for="newSku" class="mb-2 block text-sm font-semibold">
+            SKU *
+          </label>
+
+          <input id="newSku" name="newSku" type="text" maxlength="60" required [(ngModel)]="newSku"
+            placeholder="Ví dụ: TEST-COFFEE-002" class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- Product name -->
+        <div>
+          <label for="newProductName" class="mb-2 block text-sm font-semibold">
+            Tên sản phẩm *
+          </label>
+
+          <input id="newProductName" name="newProductName" type="text" maxlength="200" required
+            [(ngModel)]="newProductName" placeholder="Ví dụ: Test Coffee 250ml"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- Category ID -->
+        <div>
+          <label for="newCategoryId" class="mb-2 block text-sm font-semibold">
+            ID danh mục
+          </label>
+
+
+          <select id="newCategoryId" name="newCategoryId" [(ngModel)]="newCategoryId" [disabled]="!categoriesLoaded()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 disabled:opacity-50">
+            <option [ngValue]="null">
+              Chưa phân loại
+            </option>
+
+            @for (
+            category of categoryOptions();
+            track category.categoryId
+            ) {
+            <option [ngValue]="category.categoryId">
+              {{ category.categoryName }}
+            </option>
+            }
+          </select>
+
+          <p class="mt-1 text-xs text-slate-500">
+            Không bắt buộc. Danh mục phải tồn tại và đang hoạt động.
+          </p>
+        </div>
+
+        <!-- Unit -->
+        <div>
+          <label for="newUnitName" class="mb-2 block text-sm font-semibold">
+            Đơn vị tính *
+          </label>
+
+          <input id="newUnitName" name="newUnitName" type="text" maxlength="30" required [(ngModel)]="newUnitName"
+            placeholder="Bottle, Can, Pack..." class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- Barcode -->
+        <div>
+          <label for="newBarcode" class="mb-2 block text-sm font-semibold">
+            Mã vạch chính
+          </label>
+
+          <input id="newBarcode" name="newBarcode" type="text" maxlength="100" [(ngModel)]="newBarcode"
+            placeholder="Có thể để trống" class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- Barcode type -->
+        <div>
+          <label for="newBarcodeType" class="mb-2 block text-sm font-semibold">
+            Loại mã vạch
+          </label>
+
+          <select id="newBarcodeType" name="newBarcodeType" [(ngModel)]="newBarcodeType"
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+            <option value="CODE128">CODE128 (Mã nội bộ / chữ & số)</option>
+            <option value="EAN13">EAN-13 (13 chữ số có checksum)</option>
+            <option value="UPC">UPC-A (12 chữ số có checksum)</option>
+          </select>
+
+          <p class="mt-1 text-xs text-slate-500">
+            Mặc định CODE128; chỉ lưu khi có mã vạch.
+          </p>
+        </div>
+
+        <!-- Selling price -->
+        <div>
+          <label for="newSellingPrice" class="mb-2 block text-sm font-semibold">
+            Giá bán *
+          </label>
+
+          <input id="newSellingPrice" name="newSellingPrice" type="number" min="0.0001" step="0.0001" required
+            [(ngModel)]="newSellingPrice" placeholder="Ví dụ: 35"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- Store -->
+        <div>
+          <p class="mb-2 block text-sm font-semibold">
+            Cửa hàng
+          </p>
+
+          <div class="rounded-xl bg-slate-50 px-4 py-3 font-semibold text-slate-700">
+            {{ storeCode() }}
+          </div>
+
+          <p class="mt-1 text-xs text-slate-500">
+            Xác định từ tài khoản và đường dẫn API.
+          </p>
+        </div>
+
+      </div>
+
+      @if (createError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        {{ createError() }}
+      </div>
+      }
+
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+
+        <button type="button" (click)="closeCreateForm()" [disabled]="createBusy() || createOutcomeUnknown()"
+          class="rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-50">
+          Hủy
+        </button>
+
+        <button type="submit" [disabled]="createBusy() || createOutcomeUnknown()"
+          class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {{
+          createBusy()
+          ? 'Đang lưu sản phẩm...'
+          : 'Lưu sản phẩm'
+          }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  }
+  <!-- END CREATE PRODUCT -->
+
+  <!-- CATEGORY API STATUS -->
+
+  @if (categoriesLoading()) {
+  <p class="text-sm text-slate-500">
+    Đang tải danh mục sản phẩm...
+  </p>
+  }
+
+  @if (categoriesError()) {
+  <div role="alert"
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+    <p class="text-sm text-amber-800">
+      {{ categoriesError() }}
+    </p>
+
+    <button type="button" (click)="loadCategories()" [disabled]="categoriesLoading()"
+      class="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800 disabled:opacity-50">
+      Tải lại danh mục
+    </button>
+  </div>
+  }
+
+  <!-- END CATEGORY API STATUS -->
+
+  <!-- SUMMARY -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-slate-500">Tổng số sản phẩm</p>
+
+      <p class="mt-3 text-3xl font-bold text-slate-900">
+        {{ totalProducts() }}
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-slate-500">Tồn kho thấp (1–10)</p>
+
+      <p class="mt-3 text-3xl font-bold text-amber-600">
+        {{ lowStockCount() }}
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-slate-500">Hết hàng</p>
+
+      <p class="mt-3 text-3xl font-bold text-red-600">
+        {{ outOfStockCount() }}
+      </p>
+    </div>
+
+  </div>
+
+  <!-- FILTERS -->
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <h2 class="text-lg font-bold text-slate-900">
+      Tìm kiếm sản phẩm
+    </h2>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+
+      <div class="md:col-span-2">
+
+        <label for="productSearch" class="mb-2 block text-sm font-medium">
+          Tên sản phẩm, SKU hoặc mã vạch
+        </label>
+
+        <input id="productSearch" type="search" [ngModel]="searchTerm()" (ngModelChange)="updateSearchTerm($event)"
+          placeholder="Ví dụ: Cola, DEMO-WATER hoặc POSDEMO..."
+          class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500" />
+
+      </div>
+
+      <div>
+
+        <label for="categoryFilter" class="mb-2 block text-sm font-medium">
+          Danh mục
+        </label>
+
+        <select id="categoryFilter" [ngModel]="selectedCategory()" (ngModelChange)="updateSelectedCategory($event)"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+
+          <option value="">Tất cả danh mục</option>
+
+          @for (category of categories(); track category) {
+          <option [value]="category">
+            {{ category }}
+          </option>
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <button type="button" (click)="clearFilters()" class="mt-4 text-sm font-semibold text-blue-600 hover:text-blue-700">
+      Xóa bộ lọc
+    </button>
+
+  </section>
+
+  <!-- ERROR -->
+  @if (errorMessage()) {
+
+  <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+    {{ errorMessage() }}
+  </div>
+
+  }
+
+  <!-- UPDATE PRODUCT PRICE -->
+
+  @if (priceSuccess()) {
+  <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">
+    {{ priceSuccess() }}
+  </div>
+  }
+
+  @if (priceEditingProduct(); as product) {
+
+  <section class="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+
+    <div class="flex items-center justify-between gap-3">
+
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">
+          Chỉnh sửa giá bán
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+          {{ product.productName }}
+        </p>
+      </div>
+
+      <button type="button" (click)="closePriceEditor()" [disabled]="priceBusy() || priceOutcomeUnknown()"
+        class="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
+        Đóng
+      </button>
+
+    </div>
+
+    <form (ngSubmit)="submitPriceUpdate()" class="mt-6 space-y-5">
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+        <div class="rounded-xl bg-slate-50 p-4">
+          <p class="text-sm text-slate-500">
+            Cửa hàng
+          </p>
+
+          <p class="mt-2 font-semibold">
+            {{ priceEditStoreCode() }}
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 p-4">
+          <p class="text-sm text-slate-500">
+            Giá hiện tại
+          </p>
+
+          <p class="mt-2 text-lg font-bold">
+            {{ product.sellingPrice | number:'1.0-4' }}
+            {{ product.currencyCode }}
+          </p>
+        </div>
+
+        <div>
+          <label for="priceDraft" class="mb-2 block text-sm font-semibold">
+            Giá bán mới *
+          </label>
+
+          <input id="priceDraft" name="priceDraft" type="number" min="0.0001" step="0.0001" required
+            [(ngModel)]="priceDraft" class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+      </div>
+
+      @if (priceError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        {{ priceError() }}
+      </div>
+      }
+
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+
+        <button type="button" (click)="closePriceEditor()" [disabled]="priceBusy() || priceOutcomeUnknown()"
+          class="rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-50">
+          Hủy
+        </button>
+
+        <button type="submit" [disabled]="priceBusy() || priceOutcomeUnknown()"
+          class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {{
+          priceBusy()
+          ? 'Đang cập nhật...'
+          : 'Lưu giá mới'
+          }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+  }
+
+  <!-- END UPDATE PRODUCT PRICE -->
+
+  <!-- EDIT PRODUCT INFORMATION -->
+
+  @if (editSuccess()) {
+  <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">
+    {{ editSuccess() }}
+  </div>
+  }
+
+  @if (editProduct(); as product) {
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">
+          Chỉnh sửa thông tin sản phẩm
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+          {{ product.sku }} · {{ editStoreCode() }}
+        </p>
+      </div>
+
+      <button type="button" (click)="closeProductEditor()" [disabled]="editBusy()"
+        class="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
+        Đóng
+      </button>
+    </div>
+
+    <form (ngSubmit)="submitProductUpdate()" class="mt-6 space-y-5">
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+        <!-- PRODUCT NAME -->
+        <div>
+          <label for="editProductName" class="mb-2 block text-sm font-semibold">
+            Tên sản phẩm *
+          </label>
+
+          <input id="editProductName" name="editProductName" type="text" maxlength="200" required
+            [(ngModel)]="editProductName" class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- UNIT -->
+        <div>
+          <label for="editUnitName" class="mb-2 block text-sm font-semibold">
+            Đơn vị tính *
+          </label>
+
+          <input id="editUnitName" name="editUnitName" type="text" maxlength="30" required [(ngModel)]="editUnitName"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3" />
+        </div>
+
+        <!-- CATEGORY -->
+        <div>
+          <label for="editCategoryId" class="mb-2 block text-sm font-semibold">
+            Danh mục
+          </label>
+
+
+          <select id="editCategoryId" name="editCategoryId" [(ngModel)]="editCategoryId"
+            [disabled]="!categoriesLoaded()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 disabled:opacity-50">
+            <option [ngValue]="null">
+              Chưa phân loại
+            </option>
+
+            @if (
+            editCategoryId !== null &&
+            !isCategoryAvailable(editCategoryId)
+            ) {
+            <option [ngValue]="editCategoryId" disabled>
+              Danh mục cũ (ID {{ editCategoryId }}) không còn hoạt động
+            </option>
+            }
+
+            @for (
+            category of categoryOptions();
+            track category.categoryId
+            ) {
+            <option [ngValue]="category.categoryId">
+              {{ category.categoryName }}
+            </option>
+            }
+          </select>
+
+
+          <p class="mt-1 text-xs text-slate-500">
+            Giữ nguyên danh mục nếu chỉ sửa tên.
+          </p>
+        </div>
+
+        <!-- SKU READ ONLY -->
+        <div>
+          <label class="mb-2 block text-sm font-semibold">
+            SKU
+          </label>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600">
+            {{ product.sku }}
+          </div>
+
+          <p class="mt-1 text-xs text-slate-500">
+            SKU không được chỉnh sửa tại đây.
+          </p>
+        </div>
+
+      </div>
+
+      @if (editError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        {{ editError() }}
+      </div>
+      }
+
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+
+        <button type="button" (click)="closeProductEditor()" [disabled]="editBusy()"
+          class="rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-50">
+          Hủy
+        </button>
+
+        <button type="submit" [disabled]="editBusy() || editOutcomeUnknown()"
+          class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {{
+          editBusy()
+          ? 'Đang lưu...'
+          : 'Lưu thay đổi'
+          }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+  }
+
+  <!-- END EDIT PRODUCT INFORMATION -->
+  <!-- INVENTORY RECEIPT -->
+
+  @if (receiptSuccess()) {
+  <div role="status" class="mb-4 rounded-xl border border-green-200
+           bg-green-50 p-4 text-sm font-semibold
+           text-green-800">
+    {{ receiptSuccess() }}
+  </div>
+  }
+
+  @if (receiptProduct(); as product) {
+  <section class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm">
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">
+          Nhập hàng
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+          {{ product.productName }} · {{ product.sku }}
+        </p>
+
+        <p class="mt-2 text-sm text-slate-600">
+          Tồn kho hiện tại:
+          {{ product.quantityOnHand | number:'1.0-4' }}
+          {{ product.unitName }}
+        </p>
+      </div>
+
+
+      <button type="button" (click)="closeReceiptForm()" [disabled]="receiptBusy() || receiptOutcomeUnknown()" class="rounded-lg px-3 py-2 text-slate-500
+         hover:bg-slate-100 disabled:cursor-not-allowed
+         disabled:opacity-50">
+        Đóng
+      </button>
+    </div>
+
+    <form (ngSubmit)="submitReceipt()" class="mt-6 space-y-5 border-t border-slate-200 pt-5">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+        <!-- So luong nhap -->
+        <div>
+          <label for="receiptQuantity" class="mb-2 block text-sm font-semibold">
+            Số lượng nhập *
+          </label>
+
+          <input id="receiptQuantity" name="receiptQuantity" type="number" min="0.0001" step="0.0001" required
+            [(ngModel)]="receiptQuantity" (ngModelChange)="receiptValidated.set(false)" placeholder="Ví dụ: 10" class="w-full rounded-xl border border-slate-300
+               px-4 py-3 focus:border-green-500
+               focus:outline-none" />
+
+          <p class="mt-2 text-xs text-slate-500">
+            Đơn vị: {{ product.unitName }}
+          </p>
+        </div>
+
+        <!-- Ly do nhap hang -->
+        <div>
+          <label for="receiptReason" class="mb-2 block text-sm font-semibold">
+            Lý do nhập hàng
+          </label>
+
+          <textarea id="receiptReason" name="receiptReason" rows="3" maxlength="500" [(ngModel)]="receiptReason"
+            (ngModelChange)="receiptValidated.set(false)" placeholder="Ví dụ: Nhập hàng từ nhà cung cấp" class="w-full rounded-xl border border-slate-300
+               px-4 py-3 focus:border-green-500
+               focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      @if (receiptError()) {
+      <div role="alert" class="rounded-xl border border-red-200
+             bg-red-50 p-4 text-sm text-red-700">
+        {{ receiptError() }}
+      </div>
+      }
+
+      @if (receiptValidated()) {
+      <div role="status" class="rounded-xl border border-green-200
+             bg-green-50 p-4 text-sm text-green-800">
+        Dữ liệu hợp lệ. Đã sẵn sàng cho bước kết nối API nhập kho.
+      </div>
+      }
+
+      <div class="flex flex-wrap justify-end gap-3
+              border-t border-slate-200 pt-5">
+
+
+        <button type="button" (click)="closeReceiptForm()" [disabled]="receiptBusy() || receiptOutcomeUnknown()" class="rounded-xl border border-slate-300
+         px-5 py-3 font-semibold hover:bg-slate-50
+         disabled:cursor-not-allowed disabled:opacity-50">
+          Hủy
+        </button>
+
+
+
+        <button type="submit" [disabled]="receiptBusy() || receiptOutcomeUnknown()" class="rounded-xl bg-green-600 px-6 py-3
+         font-semibold text-white hover:bg-green-700
+         disabled:cursor-not-allowed disabled:opacity-50">
+          {{
+          receiptBusy()
+          ? 'Đang nhập hàng...'
+          : 'Xác nhận nhập hàng'
+          }}
+        </button>
+
+      </div>
+    </form>
+
+  </section>
+  }
+  <!-- END INVENTORY RECEIPT -->
+
+  <!-- PENDING INVENTORY RECEIPT -->
+  @if (pendingReceipt(); as pending) {
+  <section role="alert" class="rounded-2xl border border-amber-300
+           bg-amber-50 p-5 shadow-sm">
+    <div class="flex items-start gap-3">
+      <div class="flex-1">
+
+        <h2 class="text-lg font-bold text-amber-900">
+          Có giao dịch nhập hàng cần kiểm tra
+        </h2>
+
+        <p class="mt-2 text-sm text-amber-800">
+          Giao dịch trước đó chưa được xác nhận kết quả.
+          Không tạo giao dịch nhập hàng mới cho đến khi
+          kiểm tra xong.
+        </p>
+
+      </div>
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 rounded-xl
+             border border-amber-200 bg-white p-4
+             sm:grid-cols-2">
+      <div>
+        <p class="text-xs text-slate-500">
+          Sản phẩm
+        </p>
+
+        <p class="mt-1 font-semibold text-slate-900">
+          {{ pending.productName }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-slate-500">
+          Cửa hàng
+        </p>
+
+        <p class="mt-1 font-semibold">
+          {{ pending.storeCode }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-slate-500">
+          Số lượng nhập
+        </p>
+
+        <p class="mt-1 font-semibold">
+          {{ pending.quantity | number:'1.0-4' }}
+          {{ pending.unitName }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-slate-500">
+          Thời gian tạo yêu cầu
+        </p>
+
+        <p class="mt-1 font-semibold">
+          {{ pending.createdAt | date:'dd/MM/yyyy HH:mm' }}
+        </p>
+      </div>
+
+      <div class="sm:col-span-2">
+        <p class="text-xs text-slate-500">
+          MovementRequestId
+        </p>
+
+        <p class="mt-1 break-all font-mono text-xs">
+          {{ pending.movementRequestId }}
+        </p>
+      </div>
+
+      <div class="sm:col-span-2">
+        <p class="text-xs text-slate-500">
+          Lý do nhập
+        </p>
+
+        <p class="mt-1 text-sm">
+          {{ pending.reason || 'Không có lý do' }}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="button" (click)="loadProducts()" [disabled]="loading()" class="rounded-xl border border-amber-300
+               bg-white px-5 py-3 text-sm font-semibold
+               text-amber-900 hover:bg-amber-100
+               disabled:opacity-50">
+        {{ loading() ? 'Đang tải...' : 'Làm mới danh sách' }}
+      </button>
+
+      <button type="button" (click)="retryPendingReceipt()" [disabled]="
+    receiptBusy() ||
+    pending.storeCode !== storeCode()
+  " class="rounded-xl bg-amber-600 px-5 py-3
+         text-sm font-semibold text-white
+         hover:bg-amber-700
+         disabled:cursor-not-allowed
+         disabled:opacity-50">
+        {{
+        receiptBusy()
+        ? 'Đang kiểm tra giao dịch...'
+        : 'Gửi lại giao dịch cũ'
+        }}
+      </button>
+
+    </div>
+
+    <p class="mt-3 text-xs text-amber-800">
+      Làm mới danh sách không xác nhận hoặc xóa giao dịch
+      đang chờ. Chức năng đối chiếu sẽ được bổ sung
+      ở bước tiếp theo.
+    </p>
+
+    @if (receiptError()) {
+    <div role="alert" class="mt-4 rounded-xl border border-red-200
+           bg-red-50 p-4 text-sm text-red-700">
+      {{ receiptError() }}
+    </div>
+    }
+
+  </section>
+  }
+  <!-- END PENDING INVENTORY RECEIPT -->
+
+  <!-- PRODUCT LABEL FORM -->
+  @if (labelProduct(); as product) {
+  <section class="rounded-2xl border border-violet-200
+           bg-white p-6 shadow-sm">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">
+          In tem sản phẩm
+        </h2>
+
+        <p class="mt-1 text-sm text-slate-500">
+          Cấu hình tem trước khi xem trước và in
+        </p>
+      </div>
+
+      <button type="button" (click)="closeLabelForm()" class="rounded-lg px-3 py-2 text-slate-500
+               hover:bg-slate-100">
+        Đóng
+      </button>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+      <!-- THONG TIN SAN PHAM -->
+      <div class="space-y-4">
+        <h3 class="font-bold text-slate-800">
+          Thông tin sản phẩm
+        </h3>
+
+        <div class="rounded-xl bg-slate-50 p-4 space-y-3">
+          <div>
+            <p class="text-xs text-slate-500">
+              Tên sản phẩm
+            </p>
+            <p class="font-semibold">
+              {{ product.productName }}
+            </p>
+          </div>
+
+          <div>
+            <p class="text-xs text-slate-500">
+              SKU
+            </p>
+            <p>{{ product.sku }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs text-slate-500">
+              Mã vạch
+            </p>
+            <p class="font-mono">
+              {{ product.primaryBarcode }}
+              <span class="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-sans font-semibold text-slate-700">
+                {{ product.primaryBarcodeType || 'CODE128' }}
+              </span>
+            </p>
+
+            <!-- XEM TRUOC MA VACH THAT -->
+            <div class="mt-3 rounded-xl border border-slate-200
+         bg-white p-4">
+              <p class="mb-3 text-xs font-semibold text-slate-500">
+                Xem trước mã vạch
+              </p>
+
+              <div class="flex justify-center overflow-x-auto">
+                <svg [appBarcode]="product.primaryBarcode || ''" [appBarcodeType]="product.primaryBarcodeType"
+                  class="max-w-full" aria-label="Mã vạch sản phẩm"></svg>
+              </div>
+            </div>
+            <!-- END BARCODE PREVIEW -->
+
+          </div>
+
+          <div>
+            <p class="text-xs text-slate-500">
+              Giá bán tại {{ storeCode() }}
+            </p>
+            <p class="text-xl font-bold text-green-700">
+              {{ product.sellingPrice | number:'1.0-2' }}
+              {{ product.currencyCode }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAU HINH IN -->
+      <div class="space-y-4">
+        <h3 class="font-bold text-slate-800">
+          Cấu hình in tem (Tem cuộn)
+        </h3>
+
+        <div>
+          <label class="mb-2 block text-sm font-semibold">
+            Kích thước tem
+          </label>
+
+          <select [ngModel]="labelSize()" (ngModelChange)="selectLabelSize($event)" class="w-full rounded-xl border border-slate-300
+                   px-4 py-3">
+            <option value="50x30">50 × 30 mm</option>
+            <option value="40x30">40 × 30 mm</option>
+            <option value="60x40">60 × 40 mm</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="labelQuantity" class="mb-2 block text-sm font-semibold">
+            Số lượng tem cần in
+          </label>
+
+          <input id="labelQuantity" name="labelQuantity" type="number" min="1" max="200" step="1"
+            [(ngModel)]="labelQuantity" class="w-full rounded-xl border border-slate-300
+                   px-4 py-3 focus:border-violet-500
+                   focus:outline-none" />
+
+          <p class="mt-2 text-xs text-slate-500">
+            Các tem của cùng một sản phẩm sử dụng chung mã vạch.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    @if (labelError()) {
+    <div role="alert" class="mt-4 rounded-xl border border-red-200
+           bg-red-50 p-4 text-sm text-red-700">
+      {{ labelError() }}
+    </div>
+    }
+
+    <!-- SINGLE LABEL PREVIEW -->
+    <div class="mt-6 border-t border-slate-200 pt-6">
+
+      <h3 class="text-lg font-bold text-slate-900">
+        Xem trước tem {{ activeLabelSpec().displayName }}
+      </h3>
+
+      <p class="mt-1 text-sm text-slate-500">
+        Mỗi tem có cùng mã vạch, tên và giá sản phẩm.
+      </p>
+
+      <div class="mt-5 overflow-x-auto rounded-xl
+              bg-slate-100 p-6">
+
+        <div class="mx-auto box-border flex flex-col
+             items-center justify-between overflow-hidden
+             border border-slate-300 bg-white text-black" [style.width.mm]="activeLabelSpec().widthMm"
+          [style.height.mm]="activeLabelSpec().heightMm"
+          [style.padding]="activeLabelSpec().paddingYMm + 'mm ' + activeLabelSpec().paddingXMm + 'mm'"
+          [style.gap.mm]="activeLabelSpec().gapMm" style="font-family: Arial, Helvetica, sans-serif;">
+
+          <!-- TEN SAN PHAM -->
+          <div class="pos-label-name w-full overflow-hidden text-center
+               font-bold leading-tight" [style.font-size.px]="activeLabelSpec().nameFontPx"
+            style="white-space: nowrap; text-overflow: ellipsis;">
+            {{ product.productName }}
+          </div>
+
+          <!-- MA VACH THAT -->
+          <div class="pos-label-barcode flex w-full flex-1 min-h-0 items-center
+               justify-center overflow-hidden">
+            <svg [appBarcode]="product.primaryBarcode || ''" [appBarcodeType]="product.primaryBarcodeType"
+              [appBarcodeSize]="labelSize()" aria-label="Mã vạch sản phẩm"
+              [style.max-height.mm]="activeLabelSpec().barcodeMaxHeightMm"
+              style="display: block; width: auto; height: auto; max-width: 100%;"></svg>
+          </div>
+
+          <!-- GIA BAN -->
+          <div class="pos-label-price w-full text-center font-bold leading-none"
+            [style.font-size.px]="activeLabelSpec().priceFontPx">
+            {{ product.sellingPrice | number:'1.0-2' }}
+            {{ product.currencyCode }}
+          </div>
+
+        </div>
+      </div>
+
+      <p class="mt-3 text-center text-xs text-slate-500">
+        Mẫu xem trước bố cục tem.
+        Chưa gửi lệnh đến máy in.
+      </p>
+    </div>
+    <!-- END SINGLE LABEL PREVIEW -->
+
+    <div class="mt-6 flex justify-end gap-3
+                border-t border-slate-200 pt-5">
+
+      <button type="button" (click)="closeLabelForm()" class="rounded-xl border border-slate-300
+               px-5 py-3 font-semibold hover:bg-slate-50">
+        Hủy
+      </button>
+
+
+      <button type="button" (click)="openLabelPreview()" class="rounded-xl bg-violet-600 px-6 py-3
+         font-semibold text-white
+         hover:bg-violet-700">
+        Xem trước {{ labelQuantity }} tem
+      </button>
+
+    </div>
+
+    <!-- ROLL LABEL PREVIEW -->
+    @if (labelPreviewOpen()) {
+    <div class="mt-8 border-t border-slate-200 pt-6">
+
+      <div class="flex flex-wrap items-center
+                justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">
+            Xem trước cuộn tem
+          </h3>
+
+          <p class="mt-1 text-sm text-slate-500">
+            {{ labelQuantity }} tem · {{ activeLabelSpec().displayName }}
+          </p>
+        </div>
+
+        <button type="button" (click)="closeLabelPreview()" class="rounded-xl border border-slate-300
+               px-4 py-2 text-sm font-semibold
+               hover:bg-slate-50">
+          Đóng xem trước
+        </button>
+
+        <button type="button" (click)="printProductLabels()" [disabled]="!labelQuantityValid" class="rounded-xl bg-violet-600 px-5 py-2
+         text-sm font-semibold text-white
+         hover:bg-violet-700
+         disabled:cursor-not-allowed
+         disabled:opacity-50">
+          In {{ labelQuantity }} tem
+        </button>
+
+      </div>
+
+      <div class="mt-5 max-h-[600px] overflow-y-auto
+             rounded-xl bg-slate-100 p-5">
+        <div class="flex flex-col items-center gap-3">
+
+          @for (labelNumber of labelPreviewNumbers;
+          track labelNumber) {
+
+          <div class="flex flex-col items-center gap-1">
+
+            <p class="text-xs text-slate-500">
+              Tem {{ labelNumber }}
+              / {{ labelQuantity }}
+            </p>
+
+            <!-- TEM DONG THEO KICH THUOC -->
+            <div class="pos-print-label box-border flex flex-col
+         items-center justify-between
+         overflow-hidden border border-slate-300
+         bg-white text-black" [style.width.mm]="activeLabelSpec().widthMm"
+              [style.height.mm]="activeLabelSpec().heightMm"
+              [style.padding]="activeLabelSpec().paddingYMm + 'mm ' + activeLabelSpec().paddingXMm + 'mm'"
+              [style.gap.mm]="activeLabelSpec().gapMm" style="font-family: Arial, Helvetica, sans-serif;">
+              <div class="pos-label-name w-full overflow-hidden
+                       text-center font-bold" [style.font-size.px]="activeLabelSpec().nameFontPx"
+                style="white-space: nowrap; text-overflow: ellipsis;">
+                {{ product.productName }}
+              </div>
+
+              <div class="pos-label-barcode flex w-full flex-1 min-h-0
+                       items-center justify-center
+                       overflow-hidden">
+                <svg [appBarcode]="product.primaryBarcode || ''" [appBarcodeType]="product.primaryBarcodeType"
+                  [appBarcodeSize]="labelSize()" aria-label="Mã vạch sản phẩm"
+                  [style.max-height.mm]="activeLabelSpec().barcodeMaxHeightMm"
+                  style="display: block; width: auto; height: auto; max-width: 100%;"></svg>
+              </div>
+
+              <div class="pos-label-price w-full text-center
+                       font-bold leading-none" [style.font-size.px]="activeLabelSpec().priceFontPx">
+                {{ product.sellingPrice | number:'1.0-2' }}
+                {{ product.currencyCode }}
+              </div>
+            </div>
+
+          </div>
+          }
+
+        </div>
+      </div>
+
+      <p class="mt-3 text-center text-sm text-slate-500">
+        Tổng cộng {{ labelQuantity }} tem giống nhau.
+        Đây là bản xem trước, chưa thực hiện in.
+      </p>
+    </div>
+    }
+    <!-- END ROLL LABEL PREVIEW -->
+
+  </section>
+  }
+  <!-- END PRODUCT LABEL FORM -->
+
+  <!-- GENERATE BARCODE STATUS -->
+  @if (barcodeSuccess()) {
+  <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
+    {{ barcodeSuccess() }}
+  </div>
+  }
+
+  @if (barcodeError()) {
+  <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    {{ barcodeError() }}
+  </div>
+  }
+  <!-- END GENERATE BARCODE STATUS -->
+
+  <!-- PRODUCT TABLE -->
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold">
+        Danh sách sản phẩm
+      </h2>
+
+      <span class="text-sm text-slate-500">
+        Hiển thị {{ filteredProducts().length }}
+        / {{ totalProducts() }} sản phẩm
+      </span>
+    </div>
+
+    @if (loading()) {
+
+    <p class="py-12 text-center text-slate-500">
+      Đang tải sản phẩm từ Backend...
+    </p>
+
+    } @else if (filteredProducts().length === 0) {
+
+    <p class="rounded-xl bg-slate-50 py-12 text-center text-slate-500">
+      Không tìm thấy sản phẩm phù hợp.
+    </p>
+
+    } @else {
+
+    <div class="overflow-x-auto">
+
+      <table class="w-full min-w-[900px] text-left text-sm">
+
+        <thead class="bg-slate-50 text-slate-600">
+
+          <tr>
+            <th class="px-4 py-4">Sản phẩm</th>
+            <th class="px-4 py-4">Danh mục</th>
+            <th class="px-4 py-4">Mã vạch</th>
+            <th class="px-4 py-4 text-right">Giá bán</th>
+            <th class="px-4 py-4 text-right">Tồn kho</th>
+            <th class="px-4 py-4">Trạng thái kho</th>
+
+            <th class="px-4 py-4 text-center">
+              Thao tác
+            </th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (product of paginatedProducts(); track product.productId) {
+
+          <tr class="border-t border-slate-100 hover:bg-slate-50">
+
+            <td class="px-4 py-4">
+
+              <p class="font-semibold text-slate-900">
+                {{ product.productName }}
+              </p>
+
+              <p class="mt-1 text-xs text-slate-500">
+                {{ product.sku }}
+              </p>
+
+              <p class="mt-1 text-xs text-slate-400">
+                {{ product.unitName }}
+              </p>
+
+            </td>
+
+            <td class="px-4 py-4">
+              {{ product.categoryName }}
+            </td>
+
+            <td class="px-4 py-4 font-mono text-xs">
+              {{ product.primaryBarcode || '—' }}
+            </td>
+
+            <td class="px-4 py-4 text-right font-bold text-blue-700">
+              {{ product.sellingPrice | number:'1.0-2' }}
+              {{ product.currencyCode }}
+            </td>
+
+            <td class="px-4 py-4 text-right font-semibold">
+              {{ product.quantityOnHand | number:'1.0-2' }}
+            </td>
+
+            <td class="px-4 py-4">
+
+              @if (product.quantityOnHand <= 0) { <span
+                class="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
+                Hết hàng
+                </span>
+
+                } @else if (product.quantityOnHand <= lowStockThreshold) { <span
+                  class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+                  Sắp hết hàng
+                  </span>
+
+                  } @else {
+
+                  <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                    Còn hàng
+                  </span>
+
+                  }
+
+            </td>
+
+            <td class="px-4 py-4">
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" (click)="openPriceEditor(product)"
+                  [disabled]="priceBusy() || priceOutcomeUnknown()"
+                  class="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                  Sửa giá
+                </button>
+
+                <button type="button" (click)="openProductEditor(product)"
+                  [disabled]="editBusy() || editOutcomeUnknown()"
+                  class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+                  Sửa thông tin
+                </button>
+
+                @if (!product.primaryBarcode) {
+                <button type="button" (click)="generateBarcode(product)"
+                  [disabled]="barcodeGeneratingProductId() !== null"
+                  class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Cấp mã vạch nội bộ CODE128">
+                  {{
+                  barcodeGeneratingProductId() === product.productId
+                  ? 'Đang tạo mã...'
+                  : 'Tạo mã vạch'
+                  }}
+                </button>
+                }
+
+                <button type="button" (click)="openLabelForm(product)" [disabled]="!product.primaryBarcode"
+                  class="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  [title]="product.primaryBarcode ? 'In tem sản phẩm' : 'Sản phẩm chưa có mã vạch'">
+                  In tem
+                </button>
+
+                <button type="button" (click)="openReceiptForm(product)"
+                  class="rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100">
+                  + Nhập hàng
+                </button>
+              </div>
+            </td>
+
+          </tr>
+
+          }
+
+</tbody>
+
+    </table>
+
+  </div>
+
+  @if (totalPages() > 1) {
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
+    <span class="text-slate-500">
+      Trang {{ safeCurrentPage() }} / {{ totalPages() }}
+    </span>
+
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="goToPage(safeCurrentPage() - 1)" [disabled]="safeCurrentPage() <= 1"
+        class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40">
+        ← Trước
+      </button>
+
+      <button type="button" (click)="goToPage(safeCurrentPage() + 1)" [disabled]="safeCurrentPage() >= totalPages()"
+        class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40">
+        Sau →
+      </button>
+    </div>
+  </div>
+  }
+
+  }
+
+</section>
+
+  <p class="text-xs text-slate-500">
+    Dữ liệu được đọc từ ASP.NET Core API.
+    Các chức năng tạo, sửa và nhập kho sẽ được bổ sung ở bước tiếp theo.
+    Ngưỡng cảnh báo tồn kho thấp hiện là 10 đơn vị.
+  </p>
+
+</div>

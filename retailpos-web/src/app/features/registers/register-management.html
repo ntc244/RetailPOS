@@ -1,0 +1,186 @@
+<div class="mx-auto max-w-5xl space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Quản lý quầy thu ngân</h1>
+      <p class="text-sm text-slate-500">
+        Cửa hàng: <span class="font-semibold text-slate-700">{{ storeCode() }}</span>
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadRegisters()"
+      [disabled]="loading()"
+      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+      Tải lại
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMessage()) {
+  <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    {{ errorMessage() }}
+  </div>
+  }
+
+  @if (successMessage()) {
+  <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+    {{ successMessage() }}
+  </div>
+  }
+
+  <!-- Form tạo quầy mới -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <h2 class="mb-4 text-base font-semibold text-slate-900">Thêm quầy mới</h2>
+
+    <form (ngSubmit)="createRegister()" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Mã quầy</label>
+        <input
+          type="text"
+          name="newRegisterCode"
+          [ngModel]="newRegisterCode()"
+          (ngModelChange)="newRegisterCode.set($event)"
+          placeholder="VD: REG-03"
+          maxlength="30"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Tên quầy</label>
+        <input
+          type="text"
+          name="newRegisterName"
+          [ngModel]="newRegisterName()"
+          (ngModelChange)="newRegisterName.set($event)"
+          placeholder="VD: Quầy thu ngân 03"
+          maxlength="100"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div class="flex items-end">
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="w-full rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {{ submitting() ? 'Đang lưu...' : '+ Tạo quầy' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Danh sách quầy -->
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Mã quầy</th>
+            <th class="px-4 py-3">Tên quầy</th>
+            <th class="px-4 py-3">Ca làm việc</th>
+            <th class="px-4 py-3">Trạng thái</th>
+            <th class="px-4 py-3 text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @if (loading()) {
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+              Đang tải danh sách quầy...
+            </td>
+          </tr>
+          } @else if (registers().length === 0) {
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+              Chưa có quầy thu ngân nào trong cửa hàng này.
+            </td>
+          </tr>
+          } @else {
+            @for (item of registers(); track item.registerId) {
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 font-semibold text-slate-900">
+                {{ item.registerCode }}
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingId() === item.registerId) {
+                <input
+                  type="text"
+                  [ngModel]="editRegisterName()"
+                  (ngModelChange)="editRegisterName.set($event)"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                } @else {
+                <span class="text-slate-700">{{ item.registerName }}</span>
+                }
+              </td>
+
+              <td class="px-4 py-3">
+                @if (item.hasOpenShift) {
+                <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                  Đang mở ca
+                </span>
+                } @else {
+                <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  Chưa mở ca
+                </span>
+                }
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingId() === item.registerId) {
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    [ngModel]="editIsActive()"
+                    (ngModelChange)="editIsActive.set($event)"
+                    [disabled]="item.hasOpenShift"
+                    class="rounded border-slate-300" />
+                  <span>Hoạt động</span>
+                </label>
+                } @else if (item.isActive) {
+                <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                  Hoạt động
+                </span>
+                } @else {
+                <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  Ngừng hoạt động
+                </span>
+                }
+              </td>
+
+              <td class="px-4 py-3 text-right">
+                @if (editingId() === item.registerId) {
+                <div class="inline-flex gap-2">
+                  <button
+                    type="button"
+                    (click)="saveEdit(item)"
+                    [disabled]="submitting()"
+                    class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                    Lưu
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelEdit()"
+                    [disabled]="submitting()"
+                    class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                    Hủy
+                  </button>
+                </div>
+                } @else {
+                <button
+                  type="button"
+                  (click)="startEdit(item)"
+                  class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  Sửa
+                </button>
+                }
+              </td>
+            </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

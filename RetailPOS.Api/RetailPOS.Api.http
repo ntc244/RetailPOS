@@ -1,0 +1,6 @@
+@RetailPOS.Api_HostAddress = http://localhost:5272
+
+GET {{RetailPOS.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

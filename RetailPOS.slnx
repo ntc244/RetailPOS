@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="RetailPOS.Api/RetailPOS.Api.csproj" />
+  <Project Path="RetailPOS.Application/RetailPOS.Application.csproj" />
+  <Project Path="RetailPOS.Domain/RetailPOS.Domain.csproj" />
+  <Project Path="RetailPOS.Infrastructure/RetailPOS.Infrastructure.csproj" />
+  <Project Path="RetailPOS.Tests/RetailPOS.Tests.csproj" Id="e4d498b0-1585-45a9-8ed1-b0e88db52c2d" />
+</Solution>

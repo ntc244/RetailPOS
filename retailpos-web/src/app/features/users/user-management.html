@@ -1,0 +1,238 @@
+<div class="mx-auto max-w-6xl space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Quản lý nhân sự & phân quyền</h1>
+      <p class="text-sm text-slate-500">
+        Cửa hàng: <span class="font-semibold text-slate-700">{{ storeCode() }}</span>
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadUsers()"
+      [disabled]="loading()"
+      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+      Tải lại
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMessage()) {
+  <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    {{ errorMessage() }}
+  </div>
+  }
+
+  @if (successMessage()) {
+  <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+    {{ successMessage() }}
+  </div>
+  }
+
+  <!-- Form tạo nhân sự mới -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <h2 class="mb-4 text-base font-semibold text-slate-900">Thêm nhân sự mới</h2>
+
+    <form (ngSubmit)="createUser()" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Tên đăng nhập *</label>
+        <input
+          type="text"
+          name="newUserName"
+          [ngModel]="newUserName()"
+          (ngModelChange)="newUserName.set($event)"
+          placeholder="VD: cashier02"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Họ tên hiển thị *</label>
+        <input
+          type="text"
+          name="newDisplayName"
+          [ngModel]="newDisplayName()"
+          (ngModelChange)="newDisplayName.set($event)"
+          placeholder="VD: Nguyễn Văn A"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Email</label>
+        <input
+          type="email"
+          name="newEmail"
+          [ngModel]="newEmail()"
+          (ngModelChange)="newEmail.set($event)"
+          placeholder="nhanvien@store.vn"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Mật khẩu *</label>
+        <input
+          type="password"
+          name="newPassword"
+          [ngModel]="newPassword()"
+          (ngModelChange)="newPassword.set($event)"
+          placeholder="••••••••"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-slate-600">Vai trò *</label>
+        <select
+          name="newRoleCode"
+          [ngModel]="newRoleCode()"
+          (ngModelChange)="newRoleCode.set($event)"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+          @for (role of roles; track role.code) {
+          <option [value]="role.code">{{ role.code }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex items-end">
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="w-full rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {{ submitting() ? 'Đang lưu...' : '+ Thêm' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Danh sách nhân sự -->
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Tài khoản</th>
+            <th class="px-4 py-3">Họ tên hiển thị</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Vai trò</th>
+            <th class="px-4 py-3">Trạng thái</th>
+            <th class="px-4 py-3 text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @if (loading()) {
+          <tr>
+            <td colspan="6" class="px-4 py-8 text-center text-slate-400">
+              Đang tải danh sách nhân sự...
+            </td>
+          </tr>
+          } @else if (users().length === 0) {
+          <tr>
+            <td colspan="6" class="px-4 py-8 text-center text-slate-400">
+              Chưa có nhân sự nào được gán cho cửa hàng này.
+            </td>
+          </tr>
+          } @else {
+            @for (user of users(); track user.userId) {
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 font-semibold text-slate-900">
+                {{ user.userName }}
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingUserId() === user.userId) {
+                <input
+                  type="text"
+                  [ngModel]="editDisplayName()"
+                  (ngModelChange)="editDisplayName.set($event)"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                } @else {
+                <span class="text-slate-700">{{ user.displayName }}</span>
+                }
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingUserId() === user.userId) {
+                <input
+                  type="email"
+                  [ngModel]="editEmail()"
+                  (ngModelChange)="editEmail.set($event)"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                } @else {
+                <span class="text-slate-500">{{ user.email || '—' }}</span>
+                }
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingUserId() === user.userId) {
+                <select
+                  [ngModel]="editRoleCode()"
+                  (ngModelChange)="editRoleCode.set($event)"
+                  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none">
+                  @for (role of roles; track role.code) {
+                  <option [value]="role.code">{{ role.code }}</option>
+                  }
+                </select>
+                } @else {
+                <span
+                  class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="roleBadgeClass(user.roleCode)">
+                  {{ user.roleCode }}
+                </span>
+                }
+              </td>
+
+              <td class="px-4 py-3">
+                @if (editingUserId() === user.userId) {
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    [ngModel]="editIsActive()"
+                    (ngModelChange)="editIsActive.set($event)"
+                    class="rounded border-slate-300" />
+                  <span>Hoạt động</span>
+                </label>
+                } @else if (user.isActive) {
+                <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                  Hoạt động
+                </span>
+                } @else {
+                <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  Khóa
+                </span>
+                }
+              </td>
+
+              <td class="px-4 py-3 text-right">
+                @if (editingUserId() === user.userId) {
+                <div class="inline-flex gap-2">
+                  <button
+                    type="button"
+                    (click)="saveEdit(user)"
+                    [disabled]="submitting()"
+                    class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                    Lưu
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelEdit()"
+                    [disabled]="submitting()"
+                    class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                    Hủy
+                  </button>
+                </div>
+                } @else {
+                <button
+                  type="button"
+                  (click)="startEdit(user)"
+                  class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  Sửa
+                </button>
+                }
+              </td>
+            </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

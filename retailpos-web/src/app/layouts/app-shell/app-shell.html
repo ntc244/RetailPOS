@@ -1,0 +1,183 @@
+<div class="flex min-h-screen bg-slate-50 text-slate-900">
+
+  <!-- Mobile backdrop -->
+  @if (mobileOpen()) {
+  <button type="button" aria-label="Đóng menu" (click)="closeMobile()"
+    class="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"></button>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:relative lg:translate-x-0"
+    [ngClass]="[
+      mobileOpen() ? 'translate-x-0' : '-translate-x-full',
+      collapsed() ? 'lg:w-20' : 'lg:w-64'
+    ]">
+
+    <!-- Brand -->
+    <div class="flex h-20 items-center gap-3 border-b border-slate-100 px-5">
+
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-bold">
+        POS
+      </div>
+
+      @if (!collapsed() || mobileOpen()) {
+      <div class="min-w-0">
+        <h1 class="font-bold text-blue-700">
+          Retail POS
+        </h1>
+        <p class="text-xs text-slate-400">
+          Store Management
+        </p>
+      </div>
+      }
+
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 space-y-2 p-3">
+
+      <a routerLink="/dashboard" routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+        [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="closeMobile()"
+        class="flex min-h-12 items-center gap-3 rounded-xl px-4 text-slate-600 hover:bg-slate-100">
+        <span class="text-xl">▦</span>
+
+        @if (!collapsed() || mobileOpen()) {
+        <span>Dashboard</span>
+        }
+      </a>
+
+      @if (!collapsed() || mobileOpen()) {
+      <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        Chức năng tiếp theo
+      </p>
+
+      <div class="space-y-1 px-4 text-sm text-slate-400">
+
+        <a routerLink="/pos" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex min-h-12 items-center gap-3 rounded-xl px-4 text-slate-600 hover:bg-slate-100">
+          <span>🛒</span>
+          <span>Bán hàng POS</span>
+        </a>
+
+
+        <a routerLink="/products" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>📦</span>
+          <span>Sản phẩm và kho</span>
+        </a>
+
+
+        <a routerLink="/shifts" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex min-h-12 items-center gap-3 rounded-xl px-4 text-slate-600 hover:bg-slate-100">
+          <span>🕒</span>
+          <span>Ca thu ngân</span>
+        </a>
+
+        @if (isManagerOrAdmin()) {
+        <a routerLink="/sales-history" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>🧾</span>
+          <span>Lịch sử bán hàng</span>
+        </a>
+
+        <a routerLink="/registers" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>🖥️</span>
+          <span>Quầy thu ngân</span>
+        </a>
+
+        <a routerLink="/users" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>👥</span>
+          <span>Nhân sự</span>
+        </a>
+
+        <a routerLink="/reports" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>📊</span>
+          <span>Báo cáo doanh thu</span>
+        </a>
+
+        <a routerLink="/audit-logs" routerLinkActive="bg-blue-50 text-blue-700 font-semibold" (click)="closeMobile()"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-slate-600 hover:bg-slate-100">
+          <span>🛡️</span>
+          <span>Nhật ký kiểm toán</span>
+        </a>
+        }
+      </div>
+      }
+
+    </nav>
+
+    <!-- Footer -->
+    @if (!collapsed() || mobileOpen()) {
+    <div class="border-t border-slate-100 p-4">
+      <p class="text-xs text-slate-400">
+        Cửa hàng đang hoạt động
+      </p>
+
+      <p class="mt-1 font-semibold">
+        {{ storeCode() }}
+      </p>
+    </div>
+    }
+
+  </aside>
+
+  <!-- Main area -->
+  <div class="flex min-w-0 flex-1 flex-col">
+
+    <!-- Header -->
+    <header
+      class="sticky top-0 z-30 flex h-20 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+
+      <div class="flex min-w-0 items-center gap-3">
+
+        <!-- Mobile menu -->
+        <button type="button" (click)="toggleMobile()" aria-label="Mở menu"
+          class="rounded-lg border border-slate-200 px-3 py-2 lg:hidden">
+          ☰
+        </button>
+
+        <!-- Desktop collapse -->
+        <button type="button" (click)="toggleDesktop()"
+          [attr.aria-label]="collapsed() ? 'Mở rộng sidebar' : 'Thu gọn sidebar'"
+          class="hidden rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 lg:block">
+          ☰
+        </button>
+
+        <div class="min-w-0">
+          <h2 class="font-bold text-slate-900">
+            Quản lý cửa hàng
+          </h2>
+          <p class="text-xs text-slate-500">
+            Retail POS Dashboard
+          </p>
+        </div>
+
+      </div>
+
+      <div class="flex items-center gap-3">
+
+        <span class="hidden rounded-full bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 sm:inline-flex">
+          {{ storeCode() }}
+        </span>
+
+        <button type="button" (click)="logout()"
+          class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50">
+          Đăng xuất
+        </button>
+
+      </div>
+
+    </header>
+
+    <!-- Page content -->
+    <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+
+  </div>
+
+</div>
